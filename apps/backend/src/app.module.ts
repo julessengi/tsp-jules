@@ -7,6 +7,7 @@ import { AdminController } from './admin.controller';
 import { AuthModule } from './auth/auth.module';
 import { validateEnvironment } from './config/env.validation';
 import { HealthController } from './health/health.controller';
+import { MarketDataModule } from './market-data/market-data.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { RedisModule } from './redis/redis.module';
 import { RolesGuard } from './common/guards/roles.guard';
@@ -33,6 +34,7 @@ import { RolesGuard } from './common/guards/roles.guard';
     PrismaModule,
     RedisModule,
     AuthModule,
+    MarketDataModule,
   ],
   controllers: [HealthController, AdminController],
   providers: [

@@ -90,4 +90,12 @@ if (reused.response.status !== 401) {
   throw new Error('Revoked refresh token was not rejected: ' + reused.response.status);
 }
 
+const replayed = await request('/auth/refresh', {
+  method: 'POST',
+  body: JSON.stringify({ refreshToken: login.body.refreshToken }),
+});
+if (replayed.response.status !== 401) {
+  throw new Error('Rotated refresh token replay was not rejected: ' + replayed.response.status);
+}
+
 console.log('SMOKE PASS: PostgreSQL, Redis, readiness, JWT authentication, ADMIN user provisioning, ADMIN allow, VIEWER deny, refresh rotation and logout.');

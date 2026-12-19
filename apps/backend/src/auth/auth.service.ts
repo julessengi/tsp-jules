@@ -115,7 +115,19 @@ export class AuthService {
       include: { user: true },
     });
 
-    if (!existing || existing.revokedAt || existing.expiresAt <= new Date() || !existing.user.isActive) {
+    if (!existing) {
+      throw new UnauthorizedException('Refresh token is invalid, expired or revoked.');
+    }
+
+    if (existing.revokedAt) {
+      // Reuse of a revoked, unexpired token suggests theft: revoke every active session.
+      if (existing.expiresAt > new Date()) {
+        await this.revokeAllSessions(existing.userId, existing.id, context);
+      }
+      throw new UnauthorizedException('Refresh token is invalid, expired or revoked.');
+    }
+
+    if (existing.expiresAt <= new Date() || !existing.user.isActive) {
       throw new UnauthorizedException('Refresh token is invalid, expired or revoked.');
     }
 
@@ -181,6 +193,26 @@ export class AuthService {
     });
 
     return { ok: true };
+  }
+
+  private async revokeAllSessions(userId: string, tokenId: string, context: RequestContext): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      await tx.refreshToken.updateMany({
+        where: { userId, revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
+
+      await tx.auditLog.create({
+        data: {
+          actorId: userId,
+          action: 'auth.refresh.reuse_detected',
+          target: 'RefreshToken',
+          targetId: tokenId,
+          ipAddress: context.ipAddress,
+          userAgent: context.userAgent,
+        },
+      });
+    });
   }
 
   private async createSession(user: User, context: RequestContext, action: string) {

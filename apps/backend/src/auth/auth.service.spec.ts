@@ -96,4 +96,23 @@ describe('AuthService', () => {
     prisma.refreshToken.updateMany.mockResolvedValueOnce({ count: 0 });
     await expect(service.refresh(refreshToken, {})).rejects.toThrow('already been used');
   });
+
+  it('revokes all sessions and audits when a revoked refresh token is replayed', async () => {
+    prisma.refreshToken.findUnique.mockResolvedValue({
+      id: 'refresh-old',
+      userId: user.id,
+      user,
+      revokedAt: new Date(Date.now() - 1000),
+      expiresAt: new Date(Date.now() + 60_000),
+    });
+
+    await expect(service.refresh('s'.repeat(64), {})).rejects.toThrow('invalid, expired or revoked');
+
+    expect(prisma.refreshToken.updateMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: { userId: user.id, revokedAt: null },
+    }));
+    expect(prisma.auditLog.create).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ action: 'auth.refresh.reuse_detected' }),
+    }));
+  });
 });

@@ -15,6 +15,7 @@ import { JwtStrategy } from './jwt.strategy';
       useFactory: (config: ConfigService) => ({
         secret: config.getOrThrow<string>('JWT_SECRET'),
         signOptions: {
+          algorithm: 'HS256' as const,
           expiresIn: config.get<string>('JWT_ACCESS_TTL', '15m') as never,
           issuer: config.get<string>('JWT_ISSUER', 'tsp-jules'),
           audience: config.get<string>('JWT_AUDIENCE', 'tsp-jules-api'),
