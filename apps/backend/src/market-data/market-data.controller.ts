@@ -1,9 +1,12 @@
-import { BadGatewayException, BadRequestException, Controller, Get, Query } from '@nestjs/common';
+import { BadGatewayException, BadRequestException, Controller, Get, Query, UseGuards } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
+import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { DerivMarketDataAdapter } from './deriv-market-data.adapter';
 import { SimulatedMarketDataService } from './simulated-market-data.service';
 import type { SimulationReplay } from './market-data.types';
 
 @Controller('market-data')
+@UseGuards(JwtAuthGuard)
 export class MarketDataController {
   constructor(
     private readonly marketData: SimulatedMarketDataService,
@@ -20,6 +23,7 @@ export class MarketDataController {
     return this.marketData.replay(instrument);
   }
 
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @Get('deriv/history')
   async derivHistory(
     @Query('instrument') instrument = 'EURUSD',
