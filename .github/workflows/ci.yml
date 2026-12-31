@@ -122,3 +122,22 @@ jobs:
           name: tsp-jules-backend-log
           path: backend.log
           if-no-files-found: ignore
+
+  docker-image:
+    name: Docker image build and compose validation
+    runs-on: ubuntu-latest
+    env:
+      POSTGRES_PASSWORD: ci-only-postgres-password
+      REDIS_PASSWORD: ci-only-redis-password
+      JWT_SECRET: ci-only-jwt-secret-with-more-than-thirty-two-characters
+      BOOTSTRAP_ADMIN_EMAIL: admin@tsp.local
+      BOOTSTRAP_ADMIN_PASSWORD: CI-only-Password-123456789!
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build backend Docker image
+        run: docker build -f apps/backend/Dockerfile -t tsp-jules-backend:ci .
+
+      - name: Validate Docker Compose configuration
+        run: docker compose config --quiet
